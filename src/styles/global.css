@@ -256,6 +256,15 @@ html[lang="zh"] .about-prose h2 {
   margin: 0 0 1.1em;
 }
 
+.zh-dash {
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "PingFang SC", serif;
+  letter-spacing: -0.1em;
+  padding-right: 0.1em;
+  margin: 0 0.12em;
+  display: inline-block;
+  vertical-align: baseline;
+}
+
 .about-prose ul {
   margin: 0 0 1.2em;
   padding-left: 1.35em;
