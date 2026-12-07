@@ -1,0 +1,158 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  name: string;
+  subtitle: string;
+  lang: 'en' | 'zh';
+}
+
+const { name, subtitle, lang } = Astro.props;
+const year = new Date().getFullYear();
+
+const recentPosts =
+  lang === 'zh'
+    ? [
+        {
+          title: 'Weight Space 中的矩阵几何：Model Merging 视角',
+          url: 'https://notes.ifguo1019.com/posts/weight-matrix-merging/',
+          date: '2026-12',
+        },
+        {
+          title: '从 Checkpoint 平均，到 Task Expert 合并，再到专家蒸馏',
+          url: 'https://notes.ifguo1019.com/posts/checkpoint-averaging-to-expert-distillation/',
+          date: '2026-06',
+        },
+      ]
+    : [
+        {
+          title: 'Matrix Geometry in Weight Space: A Model Merging Perspective',
+          url: 'https://notes.ifguo1019.com/en/posts/weight-matrix-merging/',
+          date: '2026-12',
+        },
+        {
+          title: 'From Checkpoint Averaging to Task Expert Merging and Distillation (中文)',
+          url: 'https://notes.ifguo1019.com/posts/checkpoint-averaging-to-expert-distillation/',
+          date: '2026-06',
+        },
+      ];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{lang === 'zh' ? '郭毅芙 · Yifu Guo' : 'Yifu Guo'}</title>
+    <meta name="description" content={subtitle} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-brand" href={lang === 'zh' ? '/zh/' : '/'}>Yifu Guo</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href={lang === 'zh' ? '/zh/' : '/'} class="active">About</a>
+        <a href={lang === 'zh' ? 'https://notes.ifguo1019.com/' : 'https://notes.ifguo1019.com/en/'}>Blog</a>
+        <span class="nav-icons">
+          <a
+            class="icon-btn"
+            href={lang === 'zh' ? '/' : '/zh/'}
+            aria-label={lang === 'zh' ? 'Switch to English' : '切换为中文'}
+            title={lang === 'zh' ? 'Switch to English' : '切换为中文'}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 8 6 6"></path>
+              <path d="m4 14 6-6 2-3"></path>
+              <path d="M2 5h12"></path>
+              <path d="M7 2h1"></path>
+              <path d="m22 22-5-10-5 10"></path>
+              <path d="M14 18h6"></path>
+            </svg>
+          </a>
+          <button
+            type="button"
+            class="icon-btn"
+            id="themeToggle"
+            aria-label="Toggle color theme"
+            title="Toggle light / dark mode"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </span>
+      </nav>
+    </header>
+
+    <main class="home-main">
+      <div class="home-column">
+        <section class="hero">
+          <h1>{name}</h1>
+          <p class="hero-subtitle">{subtitle}</p>
+          <div class="hero-links">
+            <a href="https://github.com/euyis1019" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://scholar.google.com/citations?user=FqmgR7wAAAAJ" target="_blank" rel="noopener">Google Scholar</a>
+            <a href="mailto:1572189162@qq.com">Email</a>
+            <a href="https://notes.ifguo1019.com/">Blog</a>
+          </div>
+        </section>
+
+        <article class="about-prose">
+          <slot />
+
+          <h2>{lang === 'zh' ? '近期文章' : 'Recent Writing'}</h2>
+          <ul class="writing-list">
+            {recentPosts.map((p) => (
+              <li class="writing-item">
+                <a href={p.url}>{p.title}</a>
+                <span class="writing-date">{p.date}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>&copy; {year} Yifu Guo</span>
+      <span>
+        <a href="https://notes.ifguo1019.com/">Blog</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://github.com/euyis1019" target="_blank" rel="noopener">GitHub</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://scholar.google.com/citations?user=FqmgR7wAAAAJ" target="_blank" rel="noopener">Scholar</a>
+      </span>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        const btn = document.getElementById('themeToggle');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+          const root = document.documentElement;
+          const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch (e) {}
+        });
+      })();
+    </script>
+  </body>
+</html>

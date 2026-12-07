@@ -1,0 +1,12 @@
+---
+import { getEntry, render } from 'astro:content';
+import HomeLayout from '../layouts/HomeLayout.astro';
+
+const entry = await getEntry('about', 'zh');
+if (!entry) throw new Error('Missing src/content/about/zh.md');
+const { Content } = await render(entry);
+---
+
+<HomeLayout name={entry.data.name} subtitle={entry.data.subtitle} lang="zh">
+  <Content />
+</HomeLayout>
