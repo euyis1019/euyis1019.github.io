@@ -5,47 +5,32 @@ interface Props {
   name: string;
   nameAlt: string;
   description: string;
-  lang: 'en' | 'zh';
 }
 
-const { name, nameAlt, description, lang } = Astro.props;
+const { name, nameAlt, description } = Astro.props;
 const year = new Date().getFullYear();
-const blogHref = lang === 'zh' ? 'https://notes.ifguo1019.com/' : 'https://notes.ifguo1019.com/en/';
+const blogHref = 'https://notes.ifguo1019.com/en/';
 
-const recentPosts =
-  lang === 'zh'
-    ? [
-        {
-          title: 'Weight Space 中的矩阵几何：Model Merging 视角',
-          url: 'https://notes.ifguo1019.com/posts/weight-matrix-merging/',
-          date: '2026-12',
-        },
-        {
-          title: '从 Checkpoint 平均，到 Task Expert 合并，再到专家蒸馏',
-          url: 'https://notes.ifguo1019.com/posts/checkpoint-averaging-to-expert-distillation/',
-          date: '2026-06',
-        },
-      ]
-    : [
-        {
-          title: 'Matrix Geometry in Weight Space: A Model Merging Perspective',
-          url: 'https://notes.ifguo1019.com/en/posts/weight-matrix-merging/',
-          date: '2026-12',
-        },
-        {
-          title: 'From Checkpoint Averaging to Task Expert Merging and Distillation (中文)',
-          url: 'https://notes.ifguo1019.com/posts/checkpoint-averaging-to-expert-distillation/',
-          date: '2026-06',
-        },
-      ];
+const recentPosts = [
+  {
+    title: 'Matrix Geometry in Weight Space: A Model Merging Perspective',
+    url: 'https://notes.ifguo1019.com/en/posts/weight-matrix-merging/',
+    date: '2026-12',
+  },
+  {
+    title: 'From Checkpoint Averaging to Task Expert Merging and Expert Distillation',
+    url: 'https://notes.ifguo1019.com/en/posts/checkpoint-averaging-to-expert-distillation/',
+    date: '2026-06',
+  },
+];
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{lang === 'zh' ? '郭毅芙 · Yifu Guo' : 'Yifu Guo · 郭毅芙'}</title>
+    <title>Yifu Guo · 郭毅芙</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/favicon.png?v=2" />
     <link rel="apple-touch-icon" href="/favicon.png?v=2" />
@@ -67,26 +52,11 @@ const recentPosts =
   </head>
   <body>
     <header class="site-header">
-      <a class="site-brand" href={lang === 'zh' ? '/zh/' : '/'}>Yifu Guo</a>
+      <a class="site-brand" href="/">Yifu Guo</a>
       <nav class="site-nav" aria-label="Primary">
-        <a href={lang === 'zh' ? '/zh/' : '/'} class="active">About</a>
+        <a href="/" class="active">About</a>
         <a href={blogHref}>Blog</a>
         <span class="nav-icons">
-          <a
-            class="icon-btn"
-            href={lang === 'zh' ? '/' : '/zh/'}
-            aria-label={lang === 'zh' ? 'Switch to English' : '切换为中文'}
-            title={lang === 'zh' ? 'Switch to English' : '切换为中文'}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5 8 6 6"></path>
-              <path d="m4 14 6-6 2-3"></path>
-              <path d="M2 5h12"></path>
-              <path d="M7 2h1"></path>
-              <path d="m22 22-5-10-5 10"></path>
-              <path d="M14 18h6"></path>
-            </svg>
-          </a>
           <button
             type="button"
             class="icon-btn"
@@ -124,7 +94,7 @@ const recentPosts =
         <article class="about-prose">
           <slot />
 
-          <h2>{lang === 'zh' ? '近期文章' : 'Recent Writing'}</h2>
+          <h2>Recent Writing</h2>
           <ul class="writing-list">
             {recentPosts.map((p) => (
               <li class="writing-item">
