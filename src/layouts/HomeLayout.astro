@@ -3,12 +3,14 @@ import '../styles/global.css';
 
 interface Props {
   name: string;
-  subtitle: string;
+  nameAlt: string;
+  description: string;
   lang: 'en' | 'zh';
 }
 
-const { name, subtitle, lang } = Astro.props;
+const { name, nameAlt, description, lang } = Astro.props;
 const year = new Date().getFullYear();
+const blogHref = lang === 'zh' ? 'https://notes.ifguo1019.com/' : 'https://notes.ifguo1019.com/en/';
 
 const recentPosts =
   lang === 'zh'
@@ -43,12 +45,10 @@ const recentPosts =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{lang === 'zh' ? '郭毅芙 · Yifu Guo' : 'Yifu Guo'}</title>
-    <meta name="description" content={subtitle} />
-    <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=3" />
-    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-if.png?v=3" />
-    <link rel="apple-touch-icon" href="/favicon-if.png?v=3" />
+    <title>{lang === 'zh' ? '郭毅芙 · Yifu Guo' : 'Yifu Guo · 郭毅芙'}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+    <link rel="apple-touch-icon" href="/favicon.png?v=2" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -70,7 +70,7 @@ const recentPosts =
       <a class="site-brand" href={lang === 'zh' ? '/zh/' : '/'}>Yifu Guo</a>
       <nav class="site-nav" aria-label="Primary">
         <a href={lang === 'zh' ? '/zh/' : '/'} class="active">About</a>
-        <a href={lang === 'zh' ? 'https://notes.ifguo1019.com/' : 'https://notes.ifguo1019.com/en/'}>Blog</a>
+        <a href={blogHref}>Blog</a>
         <span class="nav-icons">
           <a
             class="icon-btn"
@@ -109,13 +109,15 @@ const recentPosts =
     <main class="home-main">
       <div class="home-column">
         <section class="hero">
-          <h1>{name}</h1>
-          <p class="hero-subtitle">{subtitle}</p>
+          <h1>
+            <span>{name}</span>
+            <span class="name-alt">{nameAlt}</span>
+          </h1>
           <div class="hero-links">
             <a href="https://github.com/euyis1019" target="_blank" rel="noopener">GitHub</a>
             <a href="https://scholar.google.com/citations?user=FqmgR7wAAAAJ" target="_blank" rel="noopener">Google Scholar</a>
             <a href="mailto:1572189162@qq.com">Email</a>
-            <a href="https://notes.ifguo1019.com/">Blog</a>
+            <a href={blogHref}>Blog</a>
           </div>
         </section>
 
@@ -138,7 +140,7 @@ const recentPosts =
     <footer class="site-footer">
       <span>&copy; {year} Yifu Guo</span>
       <span>
-        <a href="https://notes.ifguo1019.com/">Blog</a>
+        <a href={blogHref}>Blog</a>
         &nbsp;&middot;&nbsp;
         <a href="https://github.com/euyis1019" target="_blank" rel="noopener">GitHub</a>
         &nbsp;&middot;&nbsp;

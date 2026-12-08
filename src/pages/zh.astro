@@ -7,6 +7,11 @@ if (!entry) throw new Error('Missing src/content/about/zh.md');
 const { Content } = await render(entry);
 ---
 
-<HomeLayout name={entry.data.name} subtitle={entry.data.subtitle} lang="zh">
+<HomeLayout
+  name={entry.data.name}
+  nameAlt={entry.data.nameAlt}
+  description={entry.data.description}
+  lang="zh"
+>
   <Content />
 </HomeLayout>

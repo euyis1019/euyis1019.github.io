@@ -7,6 +7,11 @@ if (!entry) throw new Error('Missing src/content/about/en.md');
 const { Content } = await render(entry);
 ---
 
-<HomeLayout name={entry.data.name} subtitle={entry.data.subtitle} lang="en">
+<HomeLayout
+  name={entry.data.name}
+  nameAlt={entry.data.nameAlt}
+  description={entry.data.description}
+  lang="en"
+>
   <Content />
 </HomeLayout>

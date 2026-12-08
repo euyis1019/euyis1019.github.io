@@ -197,9 +197,13 @@ a:hover {
   font-family: var(--serif-en);
   font-size: 2.25rem;
   font-weight: 500;
-  line-height: 1.18;
+  line-height: 1.2;
   letter-spacing: -0.015em;
-  margin: 0 0 6px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.42em;
 }
 
 html[lang="zh"] .hero h1 {
@@ -207,20 +211,21 @@ html[lang="zh"] .hero h1 {
   font-size: 2.05rem;
 }
 
-.hero-subtitle {
-  margin: 0;
-  font-family: var(--sans);
-  font-size: 0.9rem;
+.name-alt {
+  font-family: var(--serif-zh);
+  font-size: 0.62em;
+  font-weight: 400;
   color: var(--ink-2);
+  letter-spacing: 0.02em;
 }
 
 .hero-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 6px 18px;
   margin-top: 14px;
   font-family: var(--sans);
-  font-size: 0.84rem;
+  font-size: 0.86rem;
 }
 
 .hero-links a {
