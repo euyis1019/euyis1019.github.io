@@ -4,9 +4,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "astro dev --port 4322",
+    "dev": "astro dev --host 0.0.0.0 --port 4322",
     "build": "astro build",
-    "preview": "astro preview --port 4322"
+    "preview": "astro preview --port 4322",
+    "review:wait": "node scripts/watch-review.mjs --wait",
+    "review:status": "node scripts/watch-review.mjs --status"
   },
   "dependencies": {
     "astro": "^5.7.0"

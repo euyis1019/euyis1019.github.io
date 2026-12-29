@@ -1,0 +1,1593 @@
+---
+interface Props {
+  slug?: string;
+  title?: string;
+  lang?: 'zh' | 'en';
+}
+
+const { slug = 'about', title = 'Yifu Guo · 郭毅芙 (Homepage)', lang = 'en' } = Astro.props;
+---
+
+<div
+  id="devAnnotatorRoot"
+  data-slug={slug}
+  data-title={title}
+  data-lang={lang}
+  class="dev-annotator-root"
+>
+  <!-- Subtle floating hover pill for block-level Markdown direct edit -->
+  <button
+    type="button"
+    id="daHoverEditBtn"
+    class="da-hover-edit-btn"
+    hidden
+    title="直接编辑此段原始 Markdown（也可按住 Option/Alt 双击段落）"
+  >
+    ✎ 改源码
+  </button>
+
+  <!-- Selection floating popover -->
+  <div id="daSelPop" class="da-sel-pop" hidden>
+    <div class="da-sel-quote" id="daSelQuote"></div>
+    <div class="da-tag-row" id="daTagRow">
+      <button type="button" class="da-tag-btn" data-tag="措辞/改写">措辞/改写</button>
+      <button type="button" class="da-tag-btn" data-tag="增补模块/链接">增补模块/链接</button>
+      <button type="button" class="da-tag-btn" data-tag="删减/精简">删减/精简</button>
+      <button type="button" class="da-tag-btn" data-tag="同步最新文章">同步最新文章</button>
+      <button type="button" class="da-tag-btn" data-tag="排版/视觉样式">排版/视觉样式</button>
+    </div>
+    <textarea
+      id="daSelInput"
+      class="da-textarea"
+      rows="3"
+      placeholder="写下你的批注或修改要求…（Cmd/Ctrl + Enter 保存批注）"
+    ></textarea>
+    <div class="da-pop-actions">
+      <button
+        type="button"
+        id="daSelEditRaw"
+        class="da-btn da-btn-ghost"
+        title="不留批注，直接打开这一段的原始 Markdown 自己改"
+      >
+        ✎ 直接改本段
+      </button>
+      <div class="da-pop-actions-right">
+        <button type="button" id="daSelCancel" class="da-btn">取消</button>
+        <button type="button" id="daSelSave" class="da-btn da-btn-primary">保存批注</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Raw Markdown Block Editor Modal -->
+  <div id="daMdBackdrop" class="da-md-backdrop" hidden>
+    <div id="daMdModal" class="da-md-modal" role="dialog" aria-modal="true" aria-labelledby="daMdTitle">
+      <div class="da-md-head">
+        <div>
+          <div class="da-md-title" id="daMdTitle">直接编辑段落 Markdown</div>
+          <div class="da-md-sub" id="daMdSub">保存后直接写回 en.md 源文件并触发页面热更新（Cmd/Ctrl + Enter）</div>
+        </div>
+        <button type="button" id="daMdClose" class="da-icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <textarea
+        id="daMdTextarea"
+        class="da-textarea da-md-textarea"
+        rows="6"
+        spellcheck="false"
+      ></textarea>
+      <div class="da-md-foot">
+        <span class="da-md-hint">支持标准 Markdown 语法（加粗、链接等） · Esc 取消</span>
+        <div class="da-pop-actions-right">
+          <button type="button" id="daMdCancel" class="da-btn">取消</button>
+          <button type="button" id="daMdSave" class="da-btn da-btn-primary">保存并热刷新</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-right compact floating dock -->
+  <div class="da-dock">
+    <button type="button" id="daToggleDrawer" class="da-dock-btn">
+      <span>主页批注</span>
+      <span class="da-badge" id="daCountBadge">0</span>
+    </button>
+    <button
+      type="button"
+      id="daQuickSubmit"
+      class="da-dock-btn da-dock-primary"
+      title="将批注直接提交到本地监听队列，自动唤醒 Agent 热改主页"
+    >
+      提交给 Agent 热改
+    </button>
+  </div>
+
+  <!-- Slide-over review drawer -->
+  <aside id="daDrawer" class="da-drawer" hidden aria-label="批注面板">
+    <div class="da-drawer-head">
+      <div>
+        <div class="da-drawer-title">主页批注 &amp; 热改台（仅本地 Dev）</div>
+        <div class="da-drawer-sub">全页任意划词批注 · 简介段悬停点「✎ 改源码」直接改 Markdown</div>
+      </div>
+      <button type="button" id="daCloseDrawer" class="da-icon-btn" aria-label="关闭">✕</button>
+    </div>
+
+    <div class="da-drawer-body">
+      <div id="daStatusBanner" class="da-status-banner" hidden></div>
+
+      <div class="da-global-box">
+        <label for="daGlobalNote" class="da-label">整体改版 / 模块增删意见（可选）</label>
+        <textarea
+          id="daGlobalNote"
+          class="da-textarea"
+          rows="3"
+          placeholder="例如：增加 Selected Work / Papers 模块、同步最新 Blog 列表、调整简介重心或中英展示方式…"
+        ></textarea>
+      </div>
+
+      <div class="da-list-head">
+        <span class="da-label">逐处批注列表（实时落盘保存）</span>
+        <button type="button" id="daClearAll" class="da-link-danger">清空全部</button>
+      </div>
+      <div id="daList" class="da-list"></div>
+    </div>
+
+    <div class="da-drawer-foot">
+      <button type="button" id="daSubmitBtn" class="da-btn da-btn-danger da-btn-full">
+        提交给 Agent 热改（免复制粘贴）
+      </button>
+      <button type="button" id="daCopyBtn" class="da-btn da-btn-full da-btn-mt">
+        备用：复制全部批注（Markdown）
+      </button>
+    </div>
+  </aside>
+
+  <div id="daToast" class="da-toast" role="status" aria-live="polite"></div>
+</div>
+
+<style is:global>
+  .dev-annotator-root {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+
+  .da-mark {
+    background: rgba(237, 168, 60, 0.28);
+    border-bottom: 1.5px solid #c47a18;
+    border-radius: 2px;
+    padding: 0 1px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .da-mark:hover,
+  .da-mark.is-active {
+    background: rgba(237, 168, 60, 0.5);
+  }
+  :root[data-theme="dark"] .da-mark {
+    background: rgba(237, 168, 60, 0.24);
+    border-bottom-color: #e2a85e;
+  }
+
+  .da-block-outline {
+    outline: 1.5px dashed rgba(44, 98, 189, 0.55) !important;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .da-hover-edit-btn {
+    position: fixed;
+    z-index: 9985;
+    border: 1px solid #d7cfc2;
+    background: rgba(255, 253, 249, 0.96);
+    color: #5b554c;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(24, 20, 15, 0.1);
+    font-family: inherit;
+    opacity: 0.88;
+    transition: opacity 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .da-hover-edit-btn:hover {
+    opacity: 1;
+    border-color: #2c62bd;
+    color: #2c62bd;
+  }
+  :root[data-theme="dark"] .da-hover-edit-btn {
+    background: rgba(27, 30, 36, 0.95);
+    border-color: #3a4150;
+    color: #c2c9d6;
+  }
+  :root[data-theme="dark"] .da-hover-edit-btn:hover {
+    border-color: #7ca8f2;
+    color: #7ca8f2;
+  }
+
+  .da-sel-pop {
+    position: fixed;
+    z-index: 9999;
+    width: min(396px, calc(100vw - 24px));
+    background: #fffdf9;
+    color: #1f242d;
+    border: 1px solid #d7cfc2;
+    border-radius: 10px;
+    box-shadow: 0 12px 34px rgba(24, 20, 15, 0.18);
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  :root[data-theme="dark"] .da-sel-pop,
+  :root[data-theme="dark"] .da-drawer,
+  :root[data-theme="dark"] .da-md-modal {
+    background: #1b1e24;
+    color: #e6e8ec;
+    border-color: #323844;
+  }
+
+  .da-sel-quote {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #635c52;
+    background: #f5f0e6;
+    border-left: 3px solid #c43618;
+    padding: 6px 8px;
+    border-radius: 0 5px 5px 0;
+    margin-bottom: 9px;
+    max-height: 64px;
+    overflow-y: auto;
+    word-break: break-word;
+  }
+  :root[data-theme="dark"] .da-sel-quote {
+    background: #252a33;
+    color: #b7bec9;
+    border-left-color: #ee7a60;
+  }
+
+  .da-tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .da-tag-btn {
+    border: 1px solid #d5cdc0;
+    background: transparent;
+    color: #5b554c;
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .da-tag-btn:hover {
+    border-color: #2c62bd;
+    color: #2c62bd;
+  }
+  .da-tag-btn.is-selected {
+    background: #2c62bd;
+    border-color: #2c62bd;
+    color: #fff;
+  }
+  :root[data-theme="dark"] .da-tag-btn {
+    border-color: #3b4250;
+    color: #aeb6c4;
+  }
+  :root[data-theme="dark"] .da-tag-btn.is-selected {
+    background: #5b8ee6;
+    border-color: #5b8ee6;
+    color: #111;
+  }
+
+  .da-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #d5cdc0;
+    border-radius: 7px;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.55;
+    background: #ffffff;
+    color: inherit;
+    resize: vertical;
+  }
+  .da-textarea:focus {
+    outline: none;
+    border-color: #2c62bd;
+  }
+  :root[data-theme="dark"] .da-textarea {
+    background: #13161b;
+    border-color: #363d4a;
+  }
+
+  .da-pop-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .da-pop-actions-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+  }
+
+  .da-btn {
+    border: 1px solid #d5cdc0;
+    background: #fff;
+    color: #2c3038;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .da-btn:hover { border-color: #2c62bd; }
+  .da-btn-ghost {
+    background: #f5f0e6;
+    color: #4f4940;
+  }
+  :root[data-theme="dark"] .da-btn-ghost {
+    background: #252a33;
+    color: #c9d0dc;
+  }
+  .da-btn-primary {
+    background: #2c62bd;
+    border-color: #2c62bd;
+    color: #fff;
+  }
+  .da-btn-primary:hover { background: #224f9c; }
+  .da-btn-danger {
+    background: #c43618;
+    border-color: #c43618;
+    color: #fff;
+  }
+  .da-btn-danger:hover { background: #a82c12; border-color: #a82c12; }
+  .da-btn-full { width: 100%; padding: 9px 14px; font-size: 13.5px; }
+  .da-btn-mt { margin-top: 7px; }
+  :root[data-theme="dark"] .da-btn {
+    background: #252a33;
+    border-color: #3a4150;
+    color: #e6e8ec;
+  }
+  :root[data-theme="dark"] .da-btn-primary {
+    background: #5b8ee6;
+    border-color: #5b8ee6;
+    color: #111;
+  }
+  :root[data-theme="dark"] .da-btn-danger {
+    background: #d95638;
+    border-color: #d95638;
+    color: #fff;
+  }
+
+  .da-md-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(20, 18, 14, 0.36);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .da-md-backdrop[hidden] { display: none; }
+  .da-md-modal {
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    background: #fffdf9;
+    color: #1f242d;
+    border: 1px solid #d7cfc2;
+    border-radius: 12px;
+    box-shadow: 0 20px 52px rgba(24, 20, 15, 0.24);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .da-md-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .da-md-title { font-size: 14.5px; font-weight: 700; }
+  .da-md-sub { font-size: 12px; color: #756e64; margin-top: 2px; }
+  :root[data-theme="dark"] .da-md-sub { color: #9ba3b2; }
+  .da-md-textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", monospace;
+    font-size: 13.5px;
+    line-height: 1.65;
+    min-height: 140px;
+    max-height: 56vh;
+    padding: 10px 12px;
+  }
+  .da-md-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .da-md-hint { font-size: 11.5px; color: #756e64; }
+
+  .da-dock {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9990;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .da-dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #cfc6b8;
+    background: rgba(255, 253, 249, 0.95);
+    color: #1f242d;
+    padding: 8px 13px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(24, 20, 15, 0.14);
+    backdrop-filter: blur(6px);
+    font-family: inherit;
+  }
+  .da-dock-btn:hover { border-color: #2c62bd; }
+  .da-dock-primary {
+    background: #c43618;
+    border-color: #c43618;
+    color: #fff;
+  }
+  .da-dock-primary:hover { background: #a82c12; border-color: #a82c12; }
+  .da-dock-primary.is-pending {
+    background: #2c62bd;
+    border-color: #2c62bd;
+  }
+  .da-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #2c62bd;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  :root[data-theme="dark"] .da-dock-btn {
+    background: rgba(27, 30, 36, 0.94);
+    color: #e6e8ec;
+    border-color: #3a4150;
+  }
+  :root[data-theme="dark"] .da-dock-primary {
+    background: #d95638;
+    border-color: #d95638;
+    color: #fff;
+  }
+  :root[data-theme="dark"] .da-dock-primary.is-pending {
+    background: #4477ce;
+    border-color: #4477ce;
+  }
+
+  .da-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(416px, 94vw);
+    z-index: 9995;
+    background: #fffdf9;
+    color: #1f242d;
+    border-left: 1px solid #d7cfc2;
+    box-shadow: -8px 0 32px rgba(24, 20, 15, 0.16);
+    display: flex;
+    flex-direction: column;
+  }
+  .da-drawer[hidden] { display: none; }
+  .da-drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid #e5dfd4;
+  }
+  .da-drawer-title { font-weight: 700; font-size: 15px; }
+  .da-drawer-sub { font-size: 12px; color: #756e64; margin-top: 2px; }
+  .da-icon-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  .da-icon-btn:hover { background: rgba(128, 128, 128, 0.14); }
+  .da-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px;
+  }
+  .da-drawer-foot {
+    padding: 12px 18px;
+    border-top: 1px solid #e5dfd4;
+  }
+  :root[data-theme="dark"] .da-drawer-head,
+  :root[data-theme="dark"] .da-drawer-foot {
+    border-color: #2e3440;
+  }
+
+  .da-status-banner {
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 8px 10px;
+    border-radius: 7px;
+    margin-bottom: 12px;
+    background: #eef4ff;
+    color: #224f9c;
+    border: 1px solid #c9dafb;
+  }
+  :root[data-theme="dark"] .da-status-banner {
+    background: #1b2840;
+    color: #9ec0ff;
+    border-color: #2e4570;
+  }
+
+  .da-global-box { margin-bottom: 14px; }
+  .da-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #635c52;
+    margin-bottom: 5px;
+  }
+  :root[data-theme="dark"] .da-label { color: #a8b0be; }
+  .da-list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .da-link-danger {
+    border: none;
+    background: transparent;
+    color: #c43618;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .da-link-danger:hover { text-decoration: underline; }
+
+  .da-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .da-empty {
+    font-size: 12.5px;
+    color: #827b70;
+    text-align: center;
+    padding: 24px 12px;
+    border: 1px dashed #d5cdc0;
+    border-radius: 8px;
+    line-height: 1.6;
+  }
+  .da-card {
+    border: 1px solid #e2dbd0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #faf7f0;
+    font-size: 13px;
+  }
+  :root[data-theme="dark"] .da-card {
+    background: #232730;
+    border-color: #343b48;
+  }
+  .da-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 5px;
+    font-size: 11.5px;
+    color: #70695f;
+  }
+  .da-card-badges {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .da-card-tag {
+    display: inline-block;
+    background: #e8effb;
+    color: #2c62bd;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  .da-card-tag.is-queued {
+    background: #fef3df;
+    color: #b56a0e;
+  }
+  :root[data-theme="dark"] .da-card-tag {
+    background: #1f2d47;
+    color: #8bb4f8;
+  }
+  :root[data-theme="dark"] .da-card-tag.is-queued {
+    background: #3a2c16;
+    color: #f0b965;
+  }
+  .da-card-quote {
+    font-size: 12px;
+    color: #5e574e;
+    border-left: 2.5px solid #c47a18;
+    padding-left: 8px;
+    margin: 4px 0 7px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  :root[data-theme="dark"] .da-card-quote { color: #b5bcc8; }
+  .da-card-comment {
+    white-space: pre-wrap;
+    line-height: 1.55;
+    word-break: break-word;
+  }
+  .da-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 7px;
+    font-size: 11.5px;
+  }
+  .da-card-actions button {
+    border: none;
+    background: transparent;
+    color: #2c62bd;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+    font-size: 11.5px;
+  }
+  .da-card-actions button.del { color: #c43618; }
+  .da-card-actions button:hover { text-decoration: underline; }
+
+  .da-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%) translateY(12px);
+    background: #1f7a4c;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 10000;
+    max-width: min(520px, calc(100vw - 32px));
+    text-align: center;
+  }
+  .da-toast.is-error {
+    background: #b92e14;
+  }
+  .da-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const root = document.getElementById('devAnnotatorRoot');
+    if (!root) return;
+
+    const slug = root.dataset.slug || 'about';
+    const postTitle = root.dataset.title || slug;
+    const lang = root.dataset.lang || 'en';
+    const STORAGE_KEY = 'ifguo_home_dev_annotations_v1:' + slug + ':' + lang;
+    const SCROLL_KEY = 'ifguo_home_dev_scroll:' + location.pathname;
+
+    try {
+      const savedScroll = sessionStorage.getItem(SCROLL_KEY);
+      if (savedScroll !== null) {
+        sessionStorage.removeItem(SCROLL_KEY);
+        const y = Number(savedScroll);
+        if (Number.isFinite(y) && y > 0) {
+          window.scrollTo(0, y);
+          requestAnimationFrame(() => window.scrollTo(0, y));
+        }
+      }
+    } catch {}
+
+    const hoverEditBtn = document.getElementById('daHoverEditBtn');
+
+    const pop = document.getElementById('daSelPop');
+    const popQuote = document.getElementById('daSelQuote');
+    const popInput = document.getElementById('daSelInput');
+    const popEditRaw = document.getElementById('daSelEditRaw');
+    const popCancel = document.getElementById('daSelCancel');
+    const popSave = document.getElementById('daSelSave');
+    const tagRow = document.getElementById('daTagRow');
+
+    const mdBackdrop = document.getElementById('daMdBackdrop');
+    const mdTitle = document.getElementById('daMdTitle');
+    const mdSub = document.getElementById('daMdSub');
+    const mdTextarea = document.getElementById('daMdTextarea');
+    const mdClose = document.getElementById('daMdClose');
+    const mdCancel = document.getElementById('daMdCancel');
+    const mdSave = document.getElementById('daMdSave');
+
+    const drawer = document.getElementById('daDrawer');
+    const toggleBtn = document.getElementById('daToggleDrawer');
+    const closeBtn = document.getElementById('daCloseDrawer');
+    const quickSubmitBtn = document.getElementById('daQuickSubmit');
+    const submitBtn = document.getElementById('daSubmitBtn');
+    const copyBtn = document.getElementById('daCopyBtn');
+    const clearBtn = document.getElementById('daClearAll');
+    const countBadge = document.getElementById('daCountBadge');
+    const statusBanner = document.getElementById('daStatusBanner');
+    const globalNoteInput = document.getElementById('daGlobalNote');
+    const listEl = document.getElementById('daList');
+    const toastEl = document.getElementById('daToast');
+
+    const allowedContainers = [
+      document.querySelector('.site-header'),
+      document.querySelector('.home-main'),
+      document.querySelector('.site-footer'),
+    ].filter(Boolean);
+
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { globalNote: '', items: [], pendingBatchId: null };
+        const parsed = JSON.parse(raw);
+        return {
+          globalNote: typeof parsed.globalNote === 'string' ? parsed.globalNote : '',
+          items: Array.isArray(parsed.items) ? parsed.items : [],
+          pendingBatchId: parsed.pendingBatchId || null,
+        };
+      } catch {
+        return { globalNote: '', items: [], pendingBatchId: null };
+      }
+    }
+
+    let state = loadLocalFallback();
+    let pending = null;
+    let selectedTag = '';
+    let hoveredEditableEl = null;
+    let activeMdSession = null;
+    let syncTimer = null;
+
+    function persistLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function scheduleDiskSync() {
+      persistLocal();
+      render();
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(async () => {
+        try {
+          await fetch('/__dev_review/state', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              slug,
+              lang,
+              title: postTitle,
+              globalNote: state.globalNote,
+              items: state.items,
+            }),
+          });
+        } catch {}
+      }, 150);
+    }
+
+    async function hydrateFromDisk() {
+      try {
+        const res = await fetch(
+          '/__dev_review/state?slug=' + encodeURIComponent(slug) + '&lang=' + encodeURIComponent(lang)
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.ok || !data.state) return;
+        const disk = data.state;
+        const diskHasData =
+          (Array.isArray(disk.items) && disk.items.length > 0) ||
+          Boolean(disk.globalNote && disk.globalNote.trim()) ||
+          Boolean(disk.lastResolvedAt);
+
+        if (diskHasData) {
+          state = {
+            globalNote: disk.globalNote || '',
+            items: Array.isArray(disk.items) ? disk.items : [],
+            pendingBatchId: disk.pendingBatchId || null,
+            lastResolvedAt: disk.lastResolvedAt || null,
+            lastResolvedSummary: disk.lastResolvedSummary || null,
+          };
+          persistLocal();
+          clearAllMarks();
+          render();
+          restoreMarksFromText();
+        } else if (state.items.length > 0 || state.globalNote.trim()) {
+          scheduleDiskSync();
+        }
+      } catch {}
+    }
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('is-error', Boolean(isError));
+      toastEl.classList.add('show');
+      clearTimeout(window.__daToastTimer);
+      window.__daToastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    function isInsideAllowed(node) {
+      if (!node) return false;
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el) return false;
+      if (root.contains(el)) return false;
+      return allowedContainers.some((c) => c.contains(el));
+    }
+
+    function findEditableBlock(node) {
+      if (!node) return null;
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el || root.contains(el)) return null;
+      const hit = el.closest('[data-src-start], [data-src-field]');
+      if (!hit) return null;
+      if (!allowedContainers.some((c) => c.contains(hit))) return null;
+      return hit;
+    }
+
+    function cleanText(str) {
+      return String(str || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function findSectionHeading(node) {
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el) return 'About 简介';
+      if (el.closest('.site-header')) return '顶栏导航 (Header)';
+      if (el.closest('.site-footer')) return '页脚 (Footer)';
+      if (el.closest('.hero')) return 'Hero (姓名 / 社交链接)';
+      const sn = el.closest('.sidenote-card, .sidenote-inline');
+      if (sn) {
+        const num = sn.dataset.snId || '';
+        return num ? '右侧红色边注 #' + num : '右侧红色边注';
+      }
+      if (el.closest('.writing-list')) return 'Recent Writing';
+      const prose = document.querySelector('.about-prose');
+      if (prose && prose.contains(el)) {
+        const headings = Array.from(prose.querySelectorAll('h2, h3, h4'));
+        let current = 'About 简介';
+        for (const h of headings) {
+          const pos = h.compareDocumentPosition(el);
+          if (pos & Node.DOCUMENT_POSITION_FOLLOWING || h.contains(el)) {
+            current = cleanText(h.textContent);
+          } else {
+            break;
+          }
+        }
+        return current;
+      }
+      return '主页内容';
+    }
+
+    function getContextSnippet(node, quote) {
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      const block = el
+        ? el.closest('p, li, blockquote, h1, h2, h3, .sidenote-card, .sidenote-inline, .hero-links, .site-header, .site-footer')
+        : null;
+      if (!block) return '';
+      const full = cleanText(block.textContent);
+      if (full.length <= 160 || full === quote) return full;
+      const idx = full.indexOf(quote);
+      if (idx === -1) return full.slice(0, 140) + '…';
+      const start = Math.max(0, idx - 32);
+      const end = Math.min(full.length, idx + quote.length + 32);
+      return (start > 0 ? '…' : '') + full.slice(start, end) + (end < full.length ? '…' : '');
+    }
+
+    function tryHighlightRange(range, id) {
+      try {
+        if (!range || range.collapsed) return;
+        const anc = range.commonAncestorContainer;
+        const ancEl = anc.nodeType === 1 ? anc : anc.parentElement;
+        if (!ancEl || ancEl.closest('pre, code')) return;
+        if (range.startContainer === range.endContainer && range.startContainer.nodeType === 3) {
+          const mark = document.createElement('mark');
+          mark.className = 'da-mark';
+          mark.dataset.daId = id;
+          range.surroundContents(mark);
+        }
+      } catch {}
+    }
+
+    function clearMarkById(id) {
+      document.querySelectorAll('mark.da-mark[data-da-id="' + id + '"]').forEach((m) => {
+        const parent = m.parentNode;
+        if (!parent) return;
+        while (m.firstChild) parent.insertBefore(m.firstChild, m);
+        parent.removeChild(m);
+        parent.normalize();
+      });
+    }
+
+    function clearAllMarks() {
+      document.querySelectorAll('mark.da-mark').forEach((m) => {
+        const parent = m.parentNode;
+        if (!parent) return;
+        while (m.firstChild) parent.insertBefore(m.firstChild, m);
+        parent.removeChild(m);
+        parent.normalize();
+      });
+    }
+
+    function restoreMarksFromText() {
+      state.items.forEach((item) => {
+        if (document.querySelector('mark.da-mark[data-da-id="' + item.id + '"]')) return;
+        if (!item.quote || item.quote.length < 2) return;
+        for (const container of allowedContainers) {
+          const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+          let node;
+          let matched = false;
+          while ((node = walker.nextNode())) {
+            if (node.parentElement && node.parentElement.closest('mark.da-mark, pre, code')) continue;
+            const idx = node.nodeValue.indexOf(item.quote);
+            if (idx !== -1) {
+              const r = document.createRange();
+              r.setStart(node, idx);
+              r.setEnd(node, idx + item.quote.length);
+              tryHighlightRange(r, item.id);
+              matched = true;
+              break;
+            }
+          }
+          if (matched) break;
+        }
+      });
+    }
+
+    function syncTagButtons() {
+      tagRow.querySelectorAll('.da-tag-btn').forEach((b) => {
+        b.classList.toggle('is-selected', b.dataset.tag === selectedTag);
+      });
+    }
+
+    function hideHoverPill() {
+      if (hoveredEditableEl) {
+        hoveredEditableEl.classList.remove('da-block-outline');
+      }
+      hoverEditBtn.hidden = true;
+    }
+
+    function positionHoverPill(blockEl) {
+      if (!blockEl || !pop.hidden || !mdBackdrop.hidden) {
+        hideHoverPill();
+        return;
+      }
+      const rect = blockEl.getBoundingClientRect();
+      if (!rect || rect.height === 0 || rect.bottom < 48 || rect.top > window.innerHeight - 40) {
+        hideHoverPill();
+        return;
+      }
+      hoveredEditableEl = blockEl;
+      hoverEditBtn.hidden = false;
+      const btnW = hoverEditBtn.offsetWidth || 68;
+      const left = Math.min(window.innerWidth - btnW - 12, Math.max(12, rect.right - btnW));
+      const top = Math.max(8, rect.top - 11);
+      hoverEditBtn.style.left = left + 'px';
+      hoverEditBtn.style.top = top + 'px';
+    }
+
+    async function openInlineMarkdownEditor(blockEl, highlightPhrase) {
+      if (!blockEl) return;
+      hideHoverPill();
+      closePopover();
+
+      const field = blockEl.dataset.srcField || '';
+      const start = blockEl.dataset.srcStart;
+      const end = blockEl.dataset.srcEnd;
+      const sectionLabel = findSectionHeading(blockEl);
+
+      let query =
+        '/__dev_review/block?slug=' +
+        encodeURIComponent(slug) +
+        '&lang=' +
+        encodeURIComponent(lang);
+      if (field) {
+        query += '&field=' + encodeURIComponent(field);
+      } else {
+        query += '&start=' + encodeURIComponent(start) + '&end=' + encodeURIComponent(end);
+      }
+
+      try {
+        const res = await fetch(query);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast(data.error || '读取该段 Markdown 源码失败，请刷新页面重试', true);
+          return;
+        }
+
+        activeMdSession = {
+          el: blockEl,
+          field,
+          start: data.start,
+          end: data.end,
+          originalRaw: data.raw,
+          filePath: data.filePath,
+        };
+
+        mdTitle.textContent = field
+          ? '直接编辑姓名字段 (' + field + ')'
+          : '直接编辑源码 · ' + sectionLabel;
+        const shortFile = data.filePath ? data.filePath.split('/').slice(-1)[0] : 'en.md';
+        mdSub.textContent = shortFile + ' · 保存后直接写回磁盘并热刷新（Cmd/Ctrl + Enter）';
+
+        mdTextarea.value = data.raw;
+        const lineCount = Math.max(4, Math.min(18, data.raw.split('\n').length + 2));
+        mdTextarea.rows = lineCount;
+
+        mdBackdrop.hidden = false;
+        setTimeout(() => {
+          mdTextarea.focus();
+          if (highlightPhrase && highlightPhrase.length >= 2) {
+            const idx = data.raw.indexOf(highlightPhrase);
+            if (idx !== -1) {
+              mdTextarea.setSelectionRange(idx, idx + highlightPhrase.length);
+              return;
+            }
+          }
+          mdTextarea.setSelectionRange(data.raw.length, data.raw.length);
+        }, 15);
+      } catch (err) {
+        showToast('读取源码失败：' + (err?.message || String(err)), true);
+      }
+    }
+
+    function closeInlineMarkdownEditor() {
+      mdBackdrop.hidden = true;
+      activeMdSession = null;
+    }
+
+    async function saveInlineMarkdownEditor() {
+      if (!activeMdSession) return;
+      const newRaw = mdTextarea.value;
+      if (newRaw === activeMdSession.originalRaw) {
+        closeInlineMarkdownEditor();
+        showToast('内容未改动');
+        return;
+      }
+
+      mdSave.disabled = true;
+      mdSave.textContent = '保存中…';
+
+      try {
+        sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
+      } catch {}
+
+      try {
+        const res = await fetch('/__dev_review/block', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug,
+            lang,
+            field: activeMdSession.field,
+            start: activeMdSession.start,
+            end: activeMdSession.end,
+            originalRaw: activeMdSession.originalRaw,
+            newRaw,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          mdSave.disabled = false;
+          mdSave.textContent = '保存并热刷新';
+          showToast(data.error || '写回文件失败', true);
+          return;
+        }
+
+        closeInlineMarkdownEditor();
+        showToast('✓ 已写回 Markdown，页面正在热更新…');
+        setTimeout(() => {
+          window.location.reload();
+        }, 900);
+      } catch (err) {
+        mdSave.disabled = false;
+        mdSave.textContent = '保存并热刷新';
+        showToast('保存失败：' + (err?.message || String(err)), true);
+      }
+    }
+
+    function openPopoverAt(rect, quote, existingItem, editableEl) {
+      hideHoverPill();
+      popQuote.textContent = '「' + (quote.length > 140 ? quote.slice(0, 140) + '…' : quote) + '」';
+      selectedTag = existingItem ? (existingItem.tag || '') : '';
+      popInput.value = existingItem ? (existingItem.comment || '') : '';
+      popEditRaw.hidden = !editableEl;
+      syncTagButtons();
+
+      pop.hidden = false;
+      const pw = Math.min(396, window.innerWidth - 24);
+      const ph = pop.offsetHeight || 228;
+      let left = rect.left + rect.width / 2 - pw / 2;
+      left = Math.max(12, Math.min(left, window.innerWidth - pw - 12));
+      let top = rect.bottom + 10;
+      if (top + ph > window.innerHeight - 16) {
+        top = Math.max(12, rect.top - ph - 10);
+      }
+      pop.style.left = left + 'px';
+      pop.style.top = top + 'px';
+      setTimeout(() => popInput.focus(), 10);
+    }
+
+    function closePopover() {
+      pop.hidden = true;
+      pending = null;
+      selectedTag = '';
+    }
+
+    function savePending() {
+      if (!pending) return;
+      const comment = popInput.value.trim();
+      if (!comment && !selectedTag) {
+        showToast('先写一句批注或选一个标签吧', true);
+        return;
+      }
+      if (pending.editingId) {
+        const hit = state.items.find((x) => x.id === pending.editingId);
+        if (hit) {
+          hit.tag = selectedTag;
+          hit.comment = comment;
+          delete hit.batchId;
+          hit.updatedAt = new Date().toISOString();
+        }
+      } else {
+        const id = 'da_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        state.items.push({
+          id,
+          section: pending.section,
+          quote: pending.quote,
+          context: pending.context,
+          tag: selectedTag,
+          comment,
+          createdAt: new Date().toISOString(),
+        });
+        if (pending.range) tryHighlightRange(pending.range, id);
+      }
+      try { window.getSelection()?.removeAllRanges(); } catch {}
+      closePopover();
+      scheduleDiskSync();
+      showToast('已保存批注（实时落盘，可继续批注或点右下角提交给 Agent）');
+    }
+
+    async function submitToAgent() {
+      const unsubmitted = state.items.filter((it) => !it.batchId);
+      if (state.items.length === 0 && !state.globalNote.trim()) {
+        showToast('还没有添加任何批注，先划选主页文字或填写整体意见吧', true);
+        return;
+      }
+      if (state.pendingBatchId && unsubmitted.length === 0) {
+        showToast('当前批次已提交给 Agent 监听队列，正在等待热改完成…');
+        return;
+      }
+
+      quickSubmitBtn.disabled = true;
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/__dev_review/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug,
+            lang,
+            title: postTitle,
+            globalNote: state.globalNote,
+            items: state.items,
+          }),
+        });
+        const data = await res.json();
+        quickSubmitBtn.disabled = false;
+        submitBtn.disabled = false;
+
+        if (!res.ok || !data.ok) {
+          showToast(data.error || '提交失败', true);
+          return;
+        }
+
+        state = {
+          ...state,
+          ...data.state,
+        };
+        persistLocal();
+        render();
+        showToast('✓ 已推送至本地监听队列（' + state.items.length + ' 条），Agent 即将自动热改刷新！');
+      } catch (err) {
+        quickSubmitBtn.disabled = false;
+        submitBtn.disabled = false;
+        showToast('提交异常：' + (err?.message || String(err)), true);
+      }
+    }
+
+    function buildMarkdown() {
+      const lines = [
+        '## 个人主页审稿批注反馈',
+        '',
+        '- **页面**：' + postTitle + ' (`' + slug + '`)',
+        '- **批注条数**：' + state.items.length,
+      ];
+      if (state.globalNote.trim()) {
+        lines.push('', '### 整体修改意见', state.globalNote.trim());
+      }
+      if (state.items.length > 0) {
+        lines.push('', '### 逐处批注');
+        state.items.forEach((it, i) => {
+          const tagPart = it.tag ? ' [' + it.tag + ']' : '';
+          lines.push('', '#### ' + (i + 1) + '. ' + it.section + tagPart);
+          lines.push('> 原文摘录：' + it.quote);
+          if (it.context && it.context !== it.quote) {
+            lines.push('> 所在区块上下文：' + it.context);
+          }
+          lines.push('- **修改/批注**：' + (it.comment || '（见标签）'));
+        });
+      }
+      return lines.join('\n');
+    }
+
+    async function copyFeedback() {
+      if (state.items.length === 0 && !state.globalNote.trim()) {
+        showToast('还没有添加任何批注，先划选文字试试', true);
+        return;
+      }
+      const md = buildMarkdown();
+      try {
+        await navigator.clipboard.writeText(md);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = md;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('已复制 ' + state.items.length + ' 条批注（Markdown）到剪贴板');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function render() {
+      countBadge.textContent = String(state.items.length);
+      if (document.activeElement !== globalNoteInput) {
+        globalNoteInput.value = state.globalNote || '';
+      }
+
+      const unsubmittedCount = state.items.filter((it) => !it.batchId).length;
+      if (state.pendingBatchId && unsubmittedCount === 0) {
+        quickSubmitBtn.textContent = '⏳ Agent 热改中 (' + state.items.length + ')';
+        quickSubmitBtn.classList.add('is-pending');
+        submitBtn.textContent = '⏳ 已提交队列，等待 Agent 热改…';
+        statusBanner.hidden = false;
+        statusBanner.textContent =
+          '已提交批次 ' + state.pendingBatchId + '：Agent 改完源文件后页面会自动热刷新并清空本轮批注。';
+      } else if (state.pendingBatchId && unsubmittedCount > 0) {
+        quickSubmitBtn.textContent = '追加提交 (+' + unsubmittedCount + ')';
+        quickSubmitBtn.classList.remove('is-pending');
+        submitBtn.textContent = '追加提交新批注 (+' + unsubmittedCount + ')';
+        statusBanner.hidden = false;
+        statusBanner.textContent = '上一批正在处理中，你有 ' + unsubmittedCount + ' 条新增批注可追加提交。';
+      } else {
+        quickSubmitBtn.textContent = '提交给 Agent 热改';
+        quickSubmitBtn.classList.remove('is-pending');
+        submitBtn.textContent = '提交给 Agent 热改（免复制粘贴）';
+        statusBanner.hidden = true;
+      }
+
+      if (state.items.length === 0) {
+        listEl.innerHTML =
+          '<div class="da-empty">① 划选主页任意文字（姓名、链接、简介、Recent Writing）：留批注并点「提交给 Agent 热改」<br/>② 悬停简介段落点右上角「✎ 改源码」或填上方整体意见</div>';
+        return;
+      }
+
+      listEl.innerHTML = state.items
+        .map((it, idx) => {
+          const tagHtml = it.tag ? '<span class="da-card-tag">' + escapeHtml(it.tag) + '</span>' : '';
+          const queueHtml = it.batchId
+            ? '<span class="da-card-tag is-queued">⏳ 队列中</span>'
+            : '';
+          return (
+            '<div class="da-card" data-id="' + it.id + '">' +
+              '<div class="da-card-meta">' +
+                '<span>#' + (idx + 1) + ' · ' + escapeHtml(it.section) + '</span>' +
+                '<span class="da-card-badges">' + queueHtml + tagHtml + '</span>' +
+              '</div>' +
+              '<div class="da-card-quote">' + escapeHtml(it.quote) + '</div>' +
+              '<div class="da-card-comment">' + escapeHtml(it.comment || '（仅打标）') + '</div>' +
+              '<div class="da-card-actions">' +
+                '<button type="button" data-act="jump" data-id="' + it.id + '">定位</button>' +
+                '<button type="button" data-act="edit" data-id="' + it.id + '">编辑</button>' +
+                '<button type="button" class="del" data-act="del" data-id="' + it.id + '">删除</button>' +
+              '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    // Prevent link click navigation when user is dragging to highlight text inside an <a> tag
+    document.addEventListener(
+      'click',
+      (ev) => {
+        const anchor = ev.target.closest && ev.target.closest('a');
+        if (!anchor || root.contains(anchor)) return;
+        const sel = window.getSelection();
+        if (sel && !sel.isCollapsed && cleanText(sel.toString()).length >= 2) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
+      },
+      true
+    );
+
+    document.addEventListener('mousemove', (ev) => {
+      if (!pop.hidden || !mdBackdrop.hidden) return;
+      if (ev.target === hoverEditBtn || hoverEditBtn.contains(ev.target)) {
+        if (hoveredEditableEl) hoveredEditableEl.classList.add('da-block-outline');
+        return;
+      }
+      if (hoveredEditableEl) hoveredEditableEl.classList.remove('da-block-outline');
+      const block = findEditableBlock(ev.target);
+      if (!block) {
+        hoverEditBtn.hidden = true;
+        hoveredEditableEl = null;
+        return;
+      }
+      positionHoverPill(block);
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (hoveredEditableEl && !hoverEditBtn.hidden) {
+          positionHoverPill(hoveredEditableEl);
+        }
+      },
+      { passive: true }
+    );
+
+    hoverEditBtn.addEventListener('mouseenter', () => {
+      if (hoveredEditableEl) hoveredEditableEl.classList.add('da-block-outline');
+    });
+    hoverEditBtn.addEventListener('mouseleave', () => {
+      if (hoveredEditableEl) hoveredEditableEl.classList.remove('da-block-outline');
+    });
+    hoverEditBtn.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (hoveredEditableEl) {
+        openInlineMarkdownEditor(hoveredEditableEl, '');
+      }
+    });
+
+    document.addEventListener('dblclick', (ev) => {
+      if (!ev.altKey && !ev.metaKey) return;
+      const block = findEditableBlock(ev.target);
+      if (!block) return;
+      ev.preventDefault();
+      try { window.getSelection()?.removeAllRanges(); } catch {}
+      openInlineMarkdownEditor(block, '');
+    });
+
+    document.addEventListener('mouseup', (ev) => {
+      if (root.contains(ev.target)) return;
+      if (!mdBackdrop.hidden) return;
+      setTimeout(() => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+        const range = sel.getRangeAt(0);
+        if (!isInsideAllowed(range.startContainer) || !isInsideAllowed(range.endContainer)) return;
+        const quote = cleanText(sel.toString());
+        if (quote.length < 2) return;
+        const rect = range.getBoundingClientRect();
+        if (!rect || (rect.width === 0 && rect.height === 0)) return;
+        const editableEl = findEditableBlock(range.startContainer);
+        pending = {
+          quote,
+          section: findSectionHeading(range.startContainer),
+          context: getContextSnippet(range.startContainer, quote),
+          range: range.cloneRange(),
+          editingId: null,
+          editableEl,
+        };
+        openPopoverAt(rect, quote, null, editableEl);
+      }, 10);
+    });
+
+    popEditRaw.addEventListener('click', () => {
+      if (!pending || !pending.editableEl) return;
+      const targetEl = pending.editableEl;
+      const phrase = pending.quote;
+      try { window.getSelection()?.removeAllRanges(); } catch {}
+      openInlineMarkdownEditor(targetEl, phrase);
+    });
+
+    document.addEventListener('click', (ev) => {
+      const mark = ev.target.closest && ev.target.closest('mark.da-mark');
+      if (mark && mark.dataset.daId) {
+        const hit = state.items.find((x) => x.id === mark.dataset.daId);
+        if (hit) {
+          const editableEl = findEditableBlock(mark);
+          pending = {
+            quote: hit.quote,
+            section: hit.section,
+            context: hit.context,
+            range: null,
+            editingId: hit.id,
+            editableEl,
+          };
+          openPopoverAt(mark.getBoundingClientRect(), hit.quote, hit, editableEl);
+        }
+        return;
+      }
+      if (!pop.hidden && !pop.contains(ev.target)) {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) closePopover();
+      }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        if (!mdBackdrop.hidden) closeInlineMarkdownEditor();
+        else if (!pop.hidden) closePopover();
+        else if (!drawer.hidden) drawer.hidden = true;
+      }
+    });
+
+    popInput.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        savePending();
+      }
+    });
+
+    mdTextarea.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === 'Enter') {
+        ev.preventDefault();
+        saveInlineMarkdownEditor();
+      }
+    });
+
+    mdBackdrop.addEventListener('click', (ev) => {
+      if (ev.target === mdBackdrop) closeInlineMarkdownEditor();
+    });
+    mdClose.addEventListener('click', closeInlineMarkdownEditor);
+    mdCancel.addEventListener('click', closeInlineMarkdownEditor);
+    mdSave.addEventListener('click', saveInlineMarkdownEditor);
+
+    tagRow.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.da-tag-btn');
+      if (!btn) return;
+      selectedTag = selectedTag === btn.dataset.tag ? '' : btn.dataset.tag;
+      syncTagButtons();
+    });
+
+    popCancel.addEventListener('click', closePopover);
+    popSave.addEventListener('click', savePending);
+
+    toggleBtn.addEventListener('click', () => {
+      drawer.hidden = !drawer.hidden;
+    });
+    closeBtn.addEventListener('click', () => {
+      drawer.hidden = true;
+    });
+    quickSubmitBtn.addEventListener('click', submitToAgent);
+    submitBtn.addEventListener('click', submitToAgent);
+    copyBtn.addEventListener('click', copyFeedback);
+
+    globalNoteInput.addEventListener('input', () => {
+      state.globalNote = globalNoteInput.value;
+      scheduleDiskSync();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (state.items.length === 0 && !state.globalNote.trim()) return;
+      if (!confirm('确定清空主页的全部本地批注吗？')) return;
+      clearAllMarks();
+      state = { ...state, globalNote: '', items: [], pendingBatchId: null };
+      scheduleDiskSync();
+      showToast('已清空全部批注');
+    });
+
+    listEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-act]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      const hit = state.items.find((x) => x.id === id);
+      if (!hit) return;
+
+      if (act === 'del') {
+        clearMarkById(id);
+        state.items = state.items.filter((x) => x.id !== id);
+        scheduleDiskSync();
+        showToast('已删除批注');
+      } else if (act === 'edit') {
+        const mark = document.querySelector('mark.da-mark[data-da-id="' + id + '"]');
+        const editableEl = mark ? findEditableBlock(mark) : null;
+        pending = {
+          quote: hit.quote,
+          section: hit.section,
+          context: hit.context,
+          range: null,
+          editingId: hit.id,
+          editableEl,
+        };
+        const rect = mark
+          ? mark.getBoundingClientRect()
+          : { left: window.innerWidth / 2 - 180, top: 120, bottom: 140, width: 360 };
+        openPopoverAt(rect, hit.quote, hit, editableEl);
+      } else if (act === 'jump') {
+        const mark = document.querySelector('mark.da-mark[data-da-id="' + id + '"]');
+        if (mark) {
+          mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          mark.classList.add('is-active');
+          setTimeout(() => mark.classList.remove('is-active'), 1400);
+        } else {
+          showToast('该条批注跨多节点，已保留原文摘录与区块锚点');
+        }
+      }
+    });
+
+    try {
+      const es = new EventSource(
+        '/__dev_review/events?slug=' + encodeURIComponent(slug) + '&lang=' + encodeURIComponent(lang)
+      );
+      es.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (!msg || !msg.state) return;
+          if (msg.type === 'resolved' && (!msg.sigSlug || msg.sigSlug === slug)) {
+            state = {
+              globalNote: msg.state.globalNote || '',
+              items: Array.isArray(msg.state.items) ? msg.state.items : [],
+              pendingBatchId: msg.state.pendingBatchId || null,
+              lastResolvedAt: msg.state.lastResolvedAt || null,
+              lastResolvedSummary: msg.state.lastResolvedSummary || null,
+            };
+            persistLocal();
+            clearAllMarks();
+            render();
+            restoreMarksFromText();
+            showToast(
+              '✓ Agent 已完成修改' + (msg.summary ? '：' + msg.summary : '，页面已同步最新内容')
+            );
+          }
+        } catch {}
+      };
+    } catch {}
+
+    render();
+    restoreMarksFromText();
+    hydrateFromDisk();
+  })();
+</script>

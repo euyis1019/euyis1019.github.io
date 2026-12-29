@@ -1,5 +1,6 @@
 dist/
 node_modules/
 .astro/
+.review-queue/
 .DS_Store
 *.log

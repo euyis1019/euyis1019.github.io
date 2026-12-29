@@ -11,6 +11,7 @@
   --border-strong: #c2b8a8;
   --accent: #2c62bd;
   --accent-red: #c43618;
+  --accent-red-soft: rgba(196, 54, 24, 0.09);
 
   --serif-en: "EB Garamond", "Iowan Old Style", "Source Serif 4", Georgia, serif;
   --serif-zh: "EB Garamond", "Iowan Old Style", "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
@@ -32,6 +33,7 @@
   --border-strong: #47433c;
   --accent: #7ca8f2;
   --accent-red: #ee7a60;
+  --accent-red-soft: rgba(238, 122, 96, 0.14);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -178,6 +180,7 @@ a:hover {
 }
 
 .home-column {
+  position: relative;
   max-width: var(--measure);
 }
 
@@ -270,13 +273,23 @@ html[lang="zh"] .about-prose h2 {
   vertical-align: baseline;
 }
 
+.about-prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .about-prose ul {
-  margin: 0 0 1.2em;
-  padding-left: 1.35em;
+  margin: 0.75em 0 1.45em;
+  padding-left: 1.25em;
 }
 
 .about-prose li {
-  margin-bottom: 0.55em;
+  margin-bottom: 0.72em;
+  padding-left: 0.2em;
+}
+
+.about-prose li::marker {
+  color: var(--ink-2);
 }
 
 .about-prose blockquote {

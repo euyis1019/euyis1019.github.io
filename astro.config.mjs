@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { devReviewIntegration, rehypeDevStampSourcePos } from './scripts/dev-review-plugin.mjs';
 
 function rehypeZhDash() {
   const skipTags = new Set(['code', 'pre', 'script', 'style', 'svg', 'math']);
@@ -32,7 +33,8 @@ function rehypeZhDash() {
 
 export default defineConfig({
   site: 'https://ifguo1019.com',
+  integrations: [devReviewIntegration()],
   markdown: {
-    rehypePlugins: [rehypeZhDash],
+    rehypePlugins: [rehypeZhDash, rehypeDevStampSourcePos],
   },
 });

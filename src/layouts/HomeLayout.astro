@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import DevAnnotator from '../components/DevAnnotator.astro';
 
 interface Props {
   name: string;
@@ -10,19 +11,6 @@ interface Props {
 const { name, nameAlt, description } = Astro.props;
 const year = new Date().getFullYear();
 const blogHref = 'https://notes.ifguo1019.com/en/';
-
-const recentPosts = [
-  {
-    title: 'Matrix Geometry in Weight Space: A Model Merging Perspective',
-    url: 'https://notes.ifguo1019.com/en/posts/weight-matrix-merging/',
-    date: '2026-12',
-  },
-  {
-    title: 'From Checkpoint Averaging to Task Expert Merging and Expert Distillation',
-    url: 'https://notes.ifguo1019.com/en/posts/checkpoint-averaging-to-expert-distillation/',
-    date: '2026-06',
-  },
-];
 ---
 
 <!doctype html>
@@ -80,8 +68,8 @@ const recentPosts = [
       <div class="home-column">
         <section class="hero">
           <h1>
-            <span>{name}</span>
-            <span class="name-alt">{nameAlt}</span>
+            <span data-src-field={import.meta.env.DEV ? 'name' : undefined}>{name}</span>
+            <span class="name-alt" data-src-field={import.meta.env.DEV ? 'nameAlt' : undefined}>{nameAlt}</span>
           </h1>
           <div class="hero-links">
             <a href="https://github.com/euyis1019" target="_blank" rel="noopener">GitHub</a>
@@ -93,16 +81,6 @@ const recentPosts = [
 
         <article class="about-prose">
           <slot />
-
-          <h2>Recent Writing</h2>
-          <ul class="writing-list">
-            {recentPosts.map((p) => (
-              <li class="writing-item">
-                <a href={p.url}>{p.title}</a>
-                <span class="writing-date">{p.date}</span>
-              </li>
-            ))}
-          </ul>
         </article>
       </div>
     </main>
@@ -117,6 +95,8 @@ const recentPosts = [
         <a href="https://scholar.google.com/citations?user=FqmgR7wAAAAJ" target="_blank" rel="noopener">Scholar</a>
       </span>
     </footer>
+
+    {import.meta.env.DEV && <DevAnnotator slug="about" title="Yifu Guo · 郭毅芙 (Homepage)" lang="en" />}
 
     <script is:inline>
       (function () {
